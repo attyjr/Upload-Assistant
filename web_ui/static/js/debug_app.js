@@ -51,8 +51,14 @@ const PREVIEW_ARGS = [
 ];
 
 // Quote an argument that contains spaces, the way the Upload page's argument box expects.
-const quoteArg = (value) =>
-  /\s/.test(value) ? `"${value.replace(/"/g, '\\"')}"` : value;
+// SHADOW-VIP-SAFE-ARGS-V1
+const quoteArg = (value) => {
+  const arg = String(value);
+  if (/^[A-Za-z0-9_.,:/@%+=-]+$/.test(arg)) {
+    return arg;
+  }
+  return "'" + arg.split("'").join(`'"'"'`) + "'";
+};
 
 // The last value of a repeated flag wins, so the order sets precedence: a
 // --trackers typed in the extra arguments overrides the tracker field, and the

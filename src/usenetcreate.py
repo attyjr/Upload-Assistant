@@ -472,9 +472,8 @@ def _redact_command(cmd: list[str], sensitive_options: set[str] | frozenset[str]
 
 async def run_command_with_logging(cmd: list[str], description: str) -> None:
     """Execute a shell command asynchronously and log its output in debug mode."""
-    redacted_str = _redact_command(cmd)
 
-    logger.debug(f"[cyan]Running command: {redacted_str}[/cyan]")
+    logger.debug("[cyan]Starting external process.[/cyan]")  # SHADOW-VIP-USENET-LOG-V2
     try:
         process = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
         stdout, stderr = await process.communicate()
@@ -485,10 +484,10 @@ async def run_command_with_logging(cmd: list[str], description: str) -> None:
                 logger.info(f"[red]STDOUT:[/red]\n{stdout.decode(errors='replace')}")
             if stderr:
                 logger.info(f"[red]STDERR:[/red]\n{stderr.decode(errors='replace')}")
-            raise RuntimeError(f"Command '{redacted_str}' failed with exit code {process.returncode}")
+            raise RuntimeError(f"External process failed with exit code {process.returncode}")
 
     except Exception as e:
-        raise RuntimeError(f"Failed to execute command '{redacted_str}': {e}") from e
+        raise RuntimeError(f"External process could not start ({type(e).__name__}).") from None
 
 
 def format_byte_size(value: int | float) -> str:
@@ -503,9 +502,8 @@ def format_byte_size(value: int | float) -> str:
 
 async def run_7z_with_progress(cmd: list[str], usenet_dir: str | Path, safe_name: str, _volume_size: str | None, total_size: int) -> None:
     """Execute 7z archiving/splitting with byte-based real-time progress monitoring."""
-    redacted_str = _redact_command(cmd)
 
-    logger.debug(f"[cyan]Running command: {redacted_str}[/cyan]")
+    logger.debug("[cyan]Starting 7z archive creation.[/cyan]")  # SHADOW-VIP-USENET-LOG-V1
 
     try:
         # ``-bsp1`` makes 7z emit its own live percentage. File names and
@@ -619,14 +617,14 @@ async def run_7z_with_progress(cmd: list[str], usenet_dir: str | Path, safe_name
                     logger.info(f"[red]STDOUT:[/red]\n{stdout}")
                 if stderr:
                     logger.info(f"[red]STDERR:[/red]\n{stderr}")
-                raise RuntimeError(f"Command '{redacted_str}' failed with exit code {process.returncode}")
+                raise RuntimeError(f"External process failed with exit code {process.returncode}")
 
             # Finish progress display cleanly
             progress.update(task, completed=progress_total, total=progress_total)
             complete_progress(progress_id, progress_label, current=100, total=100, detail="Archive created", group="media")
 
     except Exception as e:
-        raise RuntimeError(f"Failed to execute command '{redacted_str}': {e}") from e
+        raise RuntimeError(f"External process could not start ({type(e).__name__}).") from None
 
 
 async def run_par2_with_progress(cmd: list[str], cwd: str | None = None) -> None:
@@ -637,10 +635,8 @@ async def run_par2_with_progress(cmd: list[str], cwd: str | None = None) -> None
     buffer everything into one blob until an unrelated real newline happens to show up.
     Reads raw chunks instead and splits on either '\\r' or '\\n' to get each update.
     """
-    redacted_str = _redact_command(cmd)
 
-    cwd_str = f" in {cwd}" if cwd else ""
-    logger.debug(f"[cyan]Running command: {redacted_str}{cwd_str}[/cyan]")
+    logger.debug("[cyan]Starting external process.[/cyan]")  # SHADOW-VIP-USENET-LOG-V2
 
     try:
         progress_id = "usenet-par2"
@@ -709,11 +705,11 @@ async def run_par2_with_progress(cmd: list[str], cwd: str | None = None) -> None
             stdout_str = "".join(stdout_accum)
             if stdout_str:
                 logger.info(f"[red]OUTPUT:[/red]\n{stdout_str}")
-            raise RuntimeError(f"Command '{redacted_str}' failed with exit code {process.returncode}")
+            raise RuntimeError(f"External process failed with exit code {process.returncode}")
         complete_progress(progress_id, progress_label, current=100, total=100, detail="PAR2 files created", group="media")
 
     except Exception as e:
-        raise RuntimeError(f"Failed to execute command '{redacted_str}': {e}") from e
+        raise RuntimeError(f"External process could not start ({type(e).__name__}).") from None
 
 
 async def run_nyuu_with_progress(cmd: list[str], cwd: str | None = None) -> None:
@@ -724,10 +720,8 @@ async def run_nyuu_with_progress(cmd: list[str], cwd: str | None = None) -> None
     incrementally. `--progress log:Ns` instead emits a normal newline-terminated log line on
     a fixed interval, which is what's parsed here.
     """
-    redacted_str = _redact_command(cmd)
 
-    cwd_str = f" in {cwd}" if cwd else ""
-    logger.debug(f"[cyan]Running command: {redacted_str}{cwd_str}[/cyan]")
+    logger.debug("[cyan]Starting Nyuu upload.[/cyan]")  # SHADOW-VIP-USENET-LOG-V1
 
     total_re = re.compile(r"Uploading (\d+) article\(s\)")
     progress_re = re.compile(r"Article posting progress: \d+ read, (\d+) posted(?:, (\d+) checked)?")
@@ -803,10 +797,10 @@ async def run_nyuu_with_progress(cmd: list[str], cwd: str | None = None) -> None
             stdout_str = "".join(stdout_accum)
             if stdout_str:
                 logger.info(f"[red]OUTPUT:[/red]\n{stdout_str}")
-            raise RuntimeError(f"Command '{redacted_str}' failed with exit code {result}")
+            raise RuntimeError(f"External process failed with exit code {result}")
 
     except Exception as e:
-        raise RuntimeError(f"Failed to execute command '{redacted_str}': {e}") from e
+        raise RuntimeError(f"External process could not start ({type(e).__name__}).") from None
 
 
 def _redact_pesto_command(cmd: list[str]) -> str:
@@ -816,10 +810,8 @@ def _redact_pesto_command(cmd: list[str]) -> str:
 
 async def run_pesto_with_progress(cmd: list[str], cwd: str | None = None, env: dict[str, str] | None = None, episode_labels: list[str] | None = None) -> None:
     """Execute pesto upload consuming its JSON event stream for progress reporting."""
-    redacted_str = _redact_pesto_command(cmd)
 
-    cwd_str = f" in {cwd}" if cwd else ""
-    logger.debug(f"[cyan]Running command: {redacted_str}{cwd_str}[/cyan]")
+    logger.debug("[cyan]Starting Pesto upload.[/cyan]")  # SHADOW-VIP-USENET-LOG-V1
 
     try:
         publish_progress("pesto-upload", PESTO_UPLOAD_LABEL, current=0, total=100, detail="Starting pesto upload")
@@ -1090,10 +1082,10 @@ async def run_pesto_with_progress(cmd: list[str], cwd: str | None = None, env: d
             logger.error(f"[red]Error running Pesto Uploader (exit code {result}):[/red]")
             if stderr_str:
                 logger.info(f"[red]STDERR:[/red]\n{stderr_str}")
-            raise RuntimeError(f"Command '{redacted_str}' failed with exit code {result}")
+            raise RuntimeError(f"External process failed with exit code {result}")
 
     except Exception as e:
-        raise RuntimeError(f"Failed to execute command '{redacted_str}': {e}") from e
+        raise RuntimeError(f"External process could not start ({type(e).__name__}).") from None
 
 
 async def is_valid_nzb(path: str | Path) -> bool:
@@ -1463,7 +1455,7 @@ async def prepare_and_upload_usenet(meta: Meta, config: dict[str, Any], *, prepa
             cmd_7z.extend([str(archive_out), str(input_path)])
 
             if is_debug and not path_7z:
-                logger.info(f"[yellow][DEBUG SIMULATION] Would run: {_redact_command(cmd_7z)}[/yellow]")
+                logger.info("[yellow]Simulating 7z archive creation.[/yellow]")  # SHADOW-VIP-USENET-LOG-V1
                 mock_7z = f"{archive_out}.001" if volume_size else archive_out
                 async with aiofiles.open(mock_7z, "wb") as f:
                     await f.write(b"mock 7z volume content")
@@ -1717,7 +1709,7 @@ async def prepare_and_upload_usenet(meta: Meta, config: dict[str, Any], *, prepa
         cmd_pesto.extend(all_upload_files)
 
         if is_debug:
-            logger.info(f"[yellow][DEBUG SIMULATION] Would run Pesto upload: {_redact_pesto_command(cmd_pesto)}[/yellow]")
+            logger.info("[yellow]Simulating Pesto upload.[/yellow]")  # SHADOW-VIP-USENET-LOG-V1
             debug_nzbs = [nzb_file]
             if pesto_season_upload:
                 debug_nzbs = [season_nzb_dir / f"{stem}.nzb" for stem in season_entries]
@@ -1828,7 +1820,7 @@ async def prepare_and_upload_usenet(meta: Meta, config: dict[str, Any], *, prepa
         cmd_nyuu.extend(all_upload_files)
 
         if is_debug:
-            logger.info(f"[yellow][DEBUG SIMULATION] Would run Nyuu upload: {_redact_command(cmd_nyuu)}[/yellow]")
+            logger.info("[yellow]Simulating Nyuu upload.[/yellow]")  # SHADOW-VIP-USENET-LOG-V1
             async with aiofiles.open(nzb_file, "w", encoding="utf-8") as f:
                 await f.write(mock_nzb_content)
         else:
