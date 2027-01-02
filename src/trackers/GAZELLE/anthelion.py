@@ -493,8 +493,8 @@ class Anthelion:
             async with aiofiles.open(debug_mediainfo_path, "w", newline="", encoding="utf-8") as f:
                 await f.write(str(data["mediainfo"]))
             logger.info(f"{self.tracker}: [green]Final MediaInfo payload written to {debug_mediainfo_path}[/green]")
-        logger.info(f"{self.tracker}: Request Data:")
-        logger.info(Redaction.redact_private_info(data), extra={"markup": False})
+        logger.info("Anthelion debug mode enabled.")
+        logger.info("Debug mode: request payload withheld for security.", extra={"markup": False})  # SHADOW-VIP-SECURE-TRACKER-V1
         meta.tracker_status[self.tracker]["status_message"] = "Debug mode enabled, not uploading."
         await self.common.create_torrent_for_upload(meta, f"{self.tracker}" + "_DEBUG", f"{self.tracker}" + "_DEBUG", announce_url="https://fake.tracker")
         return True

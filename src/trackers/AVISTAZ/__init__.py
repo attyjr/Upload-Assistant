@@ -812,7 +812,7 @@ class AZTrackerBase:
                 return {}
 
         else:
-            logger.info(Redaction.redact_private_info(data), extra={"markup": False})
+            logger.info("Debug mode: request payload withheld for security.", extra={"markup": False})  # SHADOW-VIP-SECURE-TRACKER-V1
             status_message = "Debug mode enabled, not uploading."
 
         meta.tracker_status[self.tracker]["status_message"] = status_message

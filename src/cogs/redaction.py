@@ -123,6 +123,43 @@ class Redaction:
 
                 val = val[:start] + redacted_str + val[end:]
 
+            # SHADOW-VIP-REDACTION-V2
+
+            # Announce URLs with the passkey after /announce/
+            val = re.sub(
+                r"(?i)(/announce/)[^/?#\s\"'<>]+",
+                r"\1[REDACTED]",
+                val,
+            )
+
+            # Bearer authorization tokens
+            val = re.sub(
+                r"(?i)(\bBearer[ \t]+)[^\s,;\"'<>]+",
+                r"\1[REDACTED]",
+                val,
+            )
+
+            # Complete Cookie and Set-Cookie header values
+            val = re.sub(
+                r"(?im)(\b(?:Set-Cookie|Cookie)[ \t]*:[ \t]*)[^\r\n]+",
+                r"\1[REDACTED]",
+                val,
+            )
+
+            # Sensitive plaintext key/value pairs
+            val = re.sub(
+                r"(?i)(\b(?:password|passwd|passkey|api_key|apikey|"
+                r"access_token|refresh_token|token|session|sessionid|"
+                r"session_id|client_secret|auth_token)\b"
+                r"[ \t]*[:=][ \t]*)"
+                r"(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|"
+                r"[^\s&,;\"'<>]+)",
+                r"\1[REDACTED]",
+                val,
+            )
+
+            # END SHADOW-VIP-REDACTION-V2
+
             # Redact passkeys in announce URLs (e.g. /<passkey>/announce)
             val = re.sub(r"(?<=/)[a-zA-Z0-9]{10,}(?=/announce)", "[REDACTED]", val)
             # Redact content between /proxy/ and /api (e.g. /proxy/<secret>/api)

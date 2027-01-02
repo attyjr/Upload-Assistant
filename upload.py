@@ -3423,9 +3423,12 @@ async def do_the_thing(base_dir: str) -> None:
 
         if not is_valid:
             logger.info("[bold red]Configuration validation failed:[/bold red]")
-            for error in config_errors:
-                logger.info(f"[red]  ✗ {error}[/red]")
-            logger.info("[red]\nPlease fix the above errors in your config.py[/red]")
+            # SHADOW-VIP-SECURE-LOG-V1
+            logger.info(
+                f"[red]Configuration errors: {len(config_errors)}. "
+                "Sensitive details withheld.[/red]"
+            )
+            logger.info("[red]\nPlease check your config.py settings.[/red]")
             logger.info("[yellow]Reference: https://github.com/wastaken7/Upload-Assistant/blob/development/data/example_config.py[/yellow]")
             raise SystemExit(1)
 
@@ -3434,8 +3437,11 @@ async def do_the_thing(base_dir: str) -> None:
             if not suppress_warnings:
                 grouped = group_warnings(config_warnings)
                 logger.info(f"[yellow]Config validation passed with {len(grouped)} warning(s):[/yellow]")
-                for warning_str in grouped:
-                    logger.info(f"[yellow]  ⚠ {warning_str}[/yellow]")
+                # SHADOW-VIP-SECURE-LOG-V1
+                logger.info(
+                    "[yellow]Configuration warning details "
+                    "withheld for security.[/yellow]"
+                )
                 logger.info("")  # Blank line after warnings
 
         if meta.cleanup:
